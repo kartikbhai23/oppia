@@ -47,6 +47,9 @@ const desktopElementSelector = '.e2e-test-desktop-element';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const selectedLanguageSelector = '.e2e-test-language-selector-selected';
+const featuredLanguageOptionSelector = '.e2e-test-featured-language';
+const languageOptionSelector = '.e2e-test-language-selector-option';
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -482,6 +485,60 @@ export class Contributor extends ExplorationEditor {
    */
   async expectQuestionInReviewModalToBe(question: string): Promise<void> {
     await this.expectTextContentToBe(rteDisplaySelector, question);
+  }
+
+  /**
+   * Filters content by topic.
+   * @param {string} topicName - The name of the topic to filter by.
+   */
+  async filterContentByTopic(topicName: string): Promise<void> {
+    await this.clickOnElementWithSelector(topicSelector);
+    await this.expectElementToBeVisible(topicOptionSelector);
+
+    const optionLocator = this.page
+      .locator(topicOptionSelector)
+      .filter({hasText: topicName})
+      .first();
+    if ((await optionLocator.count()) === 0) {
+      throw new Error(`Option ${topicName} not found.`);
+    }
+
+    await optionLocator.click();
+    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+  }
+
+  /**
+   * Clicks on language filter dropdown.
+   */
+  async clickOnLanguageFilterDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(selectedLanguageSelector);
+    await this.clickOnElementWithSelector(selectedLanguageSelector);
+    await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Clicks on language selection dropdown and selects the given language.
+   * @param {string} language - The language to select.
+   */
+  async selectLanguageFilter(language: string): Promise<void> {
+    await this.clickOnLanguageFilterDropdown();
+
+    for (const optionSelector of [
+      featuredLanguageOptionSelector,
+      languageOptionSelector,
+    ]) {
+      const optionLocator = this.page
+        .locator(optionSelector)
+        .filter({hasText: language})
+        .first();
+      if ((await optionLocator.count()) > 0 && (await optionLocator.isVisible())) {
+        await optionLocator.click();
+        await this.expectTextContentToContain(selectedLanguageSelector, language);
+        return;
+      }
+    }
+
+    throw new Error(`Language ${language} not found.`);
   }
 }
 

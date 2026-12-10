@@ -44,6 +44,10 @@ import {
   PracticeQuestionSubmitterFactory,
 } from '../user/practice-question-submitter';
 import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
+import {
   PracticeQuestionReviewer,
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
@@ -98,6 +102,7 @@ type BasicRolesUser = LoggedOutUser &
   TopicManager &
   Contributor &
   PracticeQuestionSubmitter &
+  TranslationSubmitter &
   PracticeQuestionReviewer;
 
 /**
@@ -270,6 +275,7 @@ export class UserFactory {
       TopicManagerFactory(page),
       ContributorFactory(page),
       PracticeQuestionSubmitterFactory(page),
+      TranslationSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
     ]);
 
