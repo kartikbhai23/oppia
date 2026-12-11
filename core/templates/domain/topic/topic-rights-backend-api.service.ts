@@ -21,7 +21,7 @@ import {Injectable} from '@angular/core';
 
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {TopicDomainConstants} from 'domain/topic/topic-domain.constants';
-import {TopicRightsBackendDict} from './topic-rights.model';
+import {TopicRights, TopicRightsBackendDict} from './topic-rights.model';
 
 export interface TopicRightsBackendResponse {
   topic_id: string;
@@ -43,7 +43,7 @@ export class TopicRightsBackendApiService {
     private httpClient: HttpClient
   ) {}
 
-  topicRightsCache: TopicRightsCache = {};
+  topicRightsCache: Record<string, TopicRights> = {};
 
   private _fetchTopicRights(
     topicId: string,
@@ -152,21 +152,18 @@ export class TopicRightsBackendApiService {
    * rights from the backend, it will store it in the cache to avoid
    * requests from the backend in further function calls.
    */
-  async loadTopicRightsAsync(
-    topicId: string
-  ): Promise<TopicRightsBackendResponse> {
+  async loadTopicRightsAsync(topicId: string): Promise<TopicRights> {
     return new Promise((resolve, reject) => {
       if (this._isCached(topicId)) {
-        resolve(this.topicRightsCache[topicId] as TopicRightsBackendResponse);
+        resolve(this.topicRightsCache[topicId]);
       } else {
         this._fetchTopicRights(
           topicId,
           topicRights => {
             // Save the fetched topic rights to avoid future fetches.
-            this.topicRightsCache[topicId] = topicRights;
-            resolve(
-              this.topicRightsCache[topicId] as TopicRightsBackendResponse
-            );
+            this.topicRightsCache[topicId] =
+              TopicRights.createFromBackendDict(topicRights);
+            resolve(this.topicRightsCache[topicId]);
           },
           reject
         );
@@ -187,21 +184,27 @@ export class TopicRightsBackendApiService {
    * Replaces the current topic rights in the cache given by the
    * specified topic ID with a new topic rights object.
    */
-  cacheTopicRights(
-    topicId: string,
-    topicRights: TopicRightsBackendResponse
-  ): void {
+  cacheTopicRights(topicId: string, topicRights: TopicRights): void {
     this.topicRightsCache[topicId] = topicRights;
   }
 
   /**
    * Publishes a topic.
    */
-  async publishTopicAsync(
-    topicId: string
-  ): Promise<TopicRightsBackendResponse> {
+  async publishTopicAsync(topicId: string): Promise<TopicRights> {
     return new Promise((resolve, reject) => {
-      this._setTopicStatus(topicId, true, resolve, reject);
+      this._setTopicStatus(
+        topicId,
+        true,
+        response => {
+          const topicRights = TopicRights.createFromBackendDict(
+            response as TopicRightsBackendDict
+          );
+          this.topicRightsCache[topicId] = topicRights;
+          resolve(topicRights);
+        },
+        reject
+      );
     });
   }
 
@@ -214,11 +217,20 @@ export class TopicRightsBackendApiService {
   /**
    * Unpublishes a topic.
    */
-  async unpublishTopicAsync(
-    topicId: string
-  ): Promise<TopicRightsBackendResponse> {
+  async unpublishTopicAsync(topicId: string): Promise<TopicRights> {
     return new Promise((resolve, reject) => {
-      this._setTopicStatus(topicId, false, resolve, reject);
+      this._setTopicStatus(
+        topicId,
+        false,
+        response => {
+          const topicRights = TopicRights.createFromBackendDict(
+            response as TopicRightsBackendDict
+          );
+          this.topicRightsCache[topicId] = topicRights;
+          resolve(topicRights);
+        },
+        reject
+      );
     });
   }
 }
